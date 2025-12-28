@@ -1,7 +1,7 @@
 # Estado actual (snapshot VPS)
 
 - Rama actual: `chore/clean-single-path`
-- Commit HEAD: `ee51d422da9137aba25c144fd4cddf7f6adbd7e8`
+- Commit HEAD: `eee68db173c794ada7d38da0a1b796ac8ba70f90`
 - Remote git configurado: ninguno (repositorio local solamente)
 - Compose efectivo guardado en `docs/_scan/compose_effective.txt` (fuente `docker-compose.yml` mínimo KEEP LIST)
 - Compose legacy movido a `_graveyard/docker-compose.legacy.yml`
@@ -51,5 +51,5 @@ Puertos abiertos relevantes (ss -lntp): 5432, 4315, 4316, 4320, 4000 (gateway le
 
 - No hay remoto configurado; pendiente alinear con GitHub más adelante.
 - Servicios legacy/quedarones se movieron a `_graveyard` o quedaron fuera de `docker-compose.yml` (ver `docs/KEEP_LIST.md`).
-- El hash listado es el snapshot inicial antes de los commits de limpieza actuales; consultar `git log` para el HEAD vigente.
+- El hash listado corresponde a este snapshot; actualizar si se generan commits posteriores.
 
