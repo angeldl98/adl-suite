@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info:
+  title: ADL Brain V3 Core API (Scaffold)
+  version: 0.0.1
+paths:
+  /brain/parse:
+    post:
+      summary: Parse command (placeholder)
+      tags: [brain]
+      responses:
+        '200':
+          description: OK
+  /brain/plan:
+    post:
+      summary: Build plan (placeholder)
+      tags: [brain]
+      responses:
+        '200':
+          description: OK
+
+
+
+
+
+
+
+
+

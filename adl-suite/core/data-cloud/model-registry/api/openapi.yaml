@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Data Cloud model-registry API (Scaffold)
+  version: 0.0.1
+paths:
+  /data-cloud/model-registry/status:
+    get:
+      summary: Status placeholder
+      tags: [data-cloud-model-registry]
+      responses:
+        200: { description: OK }

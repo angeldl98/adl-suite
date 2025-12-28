@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "entities": [
+    { "type": "Engine", "description": "Compute component such as trading or solvency", "attributes": ["id", "name", "kind", "status"] },
+    { "type": "Service", "description": "API-facing service", "attributes": ["id", "name", "owner"] },
+    { "type": "Dataset", "description": "Structured or unstructured data collection", "attributes": ["id", "name", "schema"] },
+    { "type": "Pipeline", "description": "Processing pipeline or DAG", "attributes": ["id", "name", "steps"] },
+    { "type": "Agent", "description": "Brain agent or worker", "attributes": ["id", "role"] }
+  ],
+  "relations": [
+    { "from": "Service", "to": "Engine", "name": "uses" },
+    { "from": "Pipeline", "to": "Dataset", "name": "consumes" },
+    { "from": "Agent", "to": "Pipeline", "name": "orchestrates" }
+  ]
+}
+
+
+
+
+
+
+
+
+

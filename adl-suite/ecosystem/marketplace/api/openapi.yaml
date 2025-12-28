@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Marketplace API (scaffold)
+  version: 0.0.1
+paths:
+  /marketplace/apps:
+    get:
+      tags: [marketplace]
+      summary: Lista apps
+      responses:
+        '200':
+          description: Lista placeholder
+    post:
+      tags: [marketplace]
+      summary: Publica app (stub)
+      responses:
+        '201':
+          description: App creada (placeholder)
+  /marketplace/install:
+    post:
+      tags: [marketplace]
+      summary: Instala app
+      responses:
+        '202':
+          description: Instalación aceptada
+  /marketplace/revenue:
+    get:
+      tags: [marketplace]
+      summary: Consulta revenue share
+      responses:
+        '200':
+          description: Detalle placeholder

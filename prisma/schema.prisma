@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Subasta {
+  id               String   @id @default(cuid())
+
+  boeId            String?
+  expediente       String?
+  titulo           String?
+  descripcion      String?
+
+  organismo        String?
+  provincia        String?
+  municipio        String?
+  direccion        String?
+
+  fechaPublicacion DateTime?
+  fechaCelebracion DateTime?
+  fechaFinPuja     DateTime?
+
+  valorSubasta     Decimal?
+  tipoSalida       Decimal?
+  pujaMinima       Decimal?
+
+  estado           String?
+
+  urlDetalle       String?
+  urlPdf           String?
+
+  aiScore          Float?
+  aiSummary        String?
+  aiTags           String?  // JSON
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([boeId, fechaPublicacion])
+}
+

@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Edge Nodes API (scaffold)
+  version: 0.0.1
+paths:
+  /edge/nodes:
+    get:
+      tags: [edge]
+      summary: Lista nodos edge
+      responses:
+        '200':
+          description: Lista placeholder
+    post:
+      tags: [edge]
+      summary: Registra nodo edge
+      responses:
+        '201':
+          description: Nodo creado (placeholder)

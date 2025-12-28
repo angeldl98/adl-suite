@@ -1,0 +1,57 @@
+# Node/JS artifacts
+node_modules/
+dist/
+build/
+coverage/
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+*.env
+data/
+logs/
+backups/
+docs/_scan/
+sandbox/
+debug/
+*.sqlite
+*.db
+*.pem
+*.key
+
+# Docker/Caddy runtime
+caddy_data/
+caddy_config/
+pgdata/
+secrets-data/
+logs-data/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Archives
+*.zip
+*.tgz
+
+# External repos present in workspace
+adl-boe-normalizer/
+adl-boe-raw-scraper/
+adl-df-pharma-normalizer/
+adl-df-pharma-raw/
+adl-gateway/
+adl-data-analyst/
+adl-procurement-raw-scraper/
+adl-procurement-normalizer/
+adl-pharma-normalizer/
+adl-pharma-raw-scraper/
+adl-infra/
+adl-web/
+core-auth/
+ultra-dev-workspace/
+_graveyard/boe-legacy/engines-scraper/
+

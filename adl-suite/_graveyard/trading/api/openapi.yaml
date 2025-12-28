@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 trading API (scaffold)
+  version: 0.0.1
+paths:
+  /trading/status:
+    get:
+      tags: [trading]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /trading/config:
+    get:
+      tags: [trading]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

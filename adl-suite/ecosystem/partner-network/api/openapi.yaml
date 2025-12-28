@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Partner Network API (scaffold)
+  version: 0.0.1
+paths:
+  /partners/register:
+    post:
+      tags: [partners]
+      summary: Registro de partner
+      responses:
+        '201':
+          description: Partner creado (placeholder)
+  /partners/list:
+    get:
+      tags: [partners]
+      summary: Lista partners
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+  /partners/tokens:
+    post:
+      tags: [partners]
+      summary: Genera token de acceso
+      responses:
+        '201':
+          description: Token creado (placeholder)

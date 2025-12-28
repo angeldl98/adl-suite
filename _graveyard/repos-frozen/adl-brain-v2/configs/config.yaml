@@ -1,0 +1,6 @@
+server:
+  addr: ":8081"
+  readTimeout: 15s
+  writeTimeout: 15s
+logging:
+  level: info

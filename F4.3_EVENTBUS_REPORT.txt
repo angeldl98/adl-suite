@@ -1,0 +1,22 @@
+F4.3 EVENT BUS REPORT
+Fecha: $(date)
+
+Servicio nuevo: core-eventbus (4212)
+- Redis Streams (adl-redis) para topics, grupos y DLQ.
+- Endpoints: /event/publish, /event/subscribe, /event/poll, /event/ack, /event/replay, /event/dlq/:topic, health/info/metrics.
+- Formato de evento normalizado (id, topic, type, source, timestamp, payload, meta...).
+- Métricas: eventbus_published_total, eventbus_consumed_total, eventbus_dlq_total, eventbus_publish_duration_seconds.
+- Diagnóstico: /opt/adl-suite/diagnostics/eventbus-status.json.
+
+Cliente compartido: libs/eventbus-client.ts (publish, subscribe, poll, ack).
+
+Pruebas ejecutadas:
+- Publish brain.tasks (TASK_CREATED) -> stream id 1765403476608-0.
+- Suscripción brain-consumers (adl-brain) al topic brain.tasks.
+- Poll exitoso y ACK del evento.
+
+Compose: core-eventbus añadido con healthcheck, restart unless-stopped, límites de recursos.
+
+Limitaciones/TODO:
+- Falta UI (dashboard) para topics/consumidores.
+- DLQ se mueve solo via ack(moveToDlq); automatización de retries puede extenderse.

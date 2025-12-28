@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 devops API (scaffold)
+  version: 0.0.1
+paths:
+  /devops/status:
+    get:
+      tags: [devops]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /devops/config:
+    get:
+      tags: [devops]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

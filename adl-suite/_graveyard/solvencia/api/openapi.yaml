@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 solvencia API (scaffold)
+  version: 0.0.1
+paths:
+  /solvencia/status:
+    get:
+      tags: [solvencia]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /solvencia/config:
+    get:
+      tags: [solvencia]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

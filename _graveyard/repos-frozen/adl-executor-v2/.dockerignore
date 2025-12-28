@@ -1,0 +1,9 @@
+.idea
+.vscode
+node_modules
+bin
+dist
+coverage
+*.log
+*.tmp
+.git

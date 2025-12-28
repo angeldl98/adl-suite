@@ -1,0 +1,39 @@
+# Caddyfile - ADL Suite (producción)
+# Reemplaza las variables ADL_* con dominios reales (via env en docker compose).
+
+{
+  email admin@example.com
+}
+
+http://{$ADL_adlsuite.com} {
+  redir https://{$ADL_adlsuite.com}{uri}
+}
+
+http://{$ADL_dashboard.adlsuite.com} {
+  redir https://{$ADL_dashboard.adlsuite.com}{uri}
+}
+
+http://{$ADL_api.adlsuite.com} {
+  redir https://{$ADL_api.adlsuite.com}{uri}
+}
+
+{$ADL_adlsuite.com} {
+  encode gzip
+  handle_path /dashboard* {
+    reverse_proxy adl-web:3000
+  }
+  handle {
+    reverse_proxy adl-web:3000
+  }
+}
+
+{$ADL_dashboard.adlsuite.com} {
+  encode gzip
+  reverse_proxy adl-web:3000
+}
+
+{$ADL_api.adlsuite.com} {
+  encode gzip
+  reverse_proxy adl-gateway:4000
+}
+

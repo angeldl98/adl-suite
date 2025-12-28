@@ -1,0 +1,7 @@
+blocked:
+  - /opt/adl-suite/core-metrics
+  - /opt/adl-suite/core-tracing
+  - /opt/adl-suite/core-autoscaler
+  - /opt/adl-suite/agent
+  - /opt/adl-suite/core-insights
+  - /opt/adl-suite/dashboard/operations

@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Data Cloud streams API (Scaffold)
+  version: 0.0.1
+paths:
+  /data-cloud/streams/status:
+    get:
+      summary: Status placeholder
+      tags: [data-cloud-streams]
+      responses:
+        200: { description: OK }

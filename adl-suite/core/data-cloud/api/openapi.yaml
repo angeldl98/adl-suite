@@ -1,0 +1,72 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Data Cloud API (scaffold)
+  version: 0.0.1
+  description: Stub de endpoints de lectura para capa de datos.
+paths:
+  /data-cloud/warehouse/status:
+    get:
+      tags: [data-cloud]
+      summary: Estado del warehouse
+      responses:
+        '200':
+          description: Respuesta placeholder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+  /data-cloud/datalake/objects:
+    get:
+      tags: [data-cloud]
+      summary: Lista objetos en el datalake
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /data-cloud/streams/topics:
+    get:
+      tags: [data-cloud]
+      summary: Lista topics de streaming
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /data-cloud/feature-store/features:
+    get:
+      tags: [data-cloud]
+      summary: Lista features registradas
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /data-cloud/model-registry/models:
+    get:
+      tags: [data-cloud]
+      summary: Lista modelos registrados
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string

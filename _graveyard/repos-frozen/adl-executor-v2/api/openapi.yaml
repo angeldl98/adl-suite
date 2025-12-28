@@ -1,0 +1,35 @@
+openapi: 3.0.0
+info:
+  title: ADL Executor v2 API
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      responses:
+        '200':
+          description: ok
+  /file_ops:
+    post:
+      summary: Safe file operations
+      responses:
+        '200':
+          description: stub
+  /diff:
+    post:
+      summary: Apply structured diff
+      responses:
+        '200':
+          description: stub
+  /command:
+    post:
+      summary: Run sandboxed command
+      responses:
+        '200':
+          description: stub
+  /plan:
+    post:
+      summary: Plan→Propose→Apply workflow
+      responses:
+        '200':
+          description: stub

@@ -1,0 +1,65 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Evolution Engine API (scaffold)
+  version: 0.0.1
+  description: Endpoints de lectura para escaneo y sandbox (stub).
+paths:
+  /evolution/scans:
+    get:
+      tags: [evolution-engine]
+      summary: Lista de scans recientes
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    snapshotId:
+                      type: string
+                    findings:
+                      type: object
+  /evolution/comparisons:
+    post:
+      tags: [evolution-engine]
+      summary: Compara snapshots (stub)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                baselineId:
+                  type: string
+                candidateId:
+                  type: string
+      responses:
+        '200':
+          description: Resultado placeholder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deltas:
+                    type: object
+  /evolution/sandbox/runs:
+    post:
+      tags: [evolution-engine]
+      summary: Crea un run de sandbox
+      responses:
+        '201':
+          description: Run creado (placeholder)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string

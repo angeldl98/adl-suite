@@ -1,0 +1,21 @@
+F4.2 DAG Engine (core-dag) - Report
+Fecha: $(date)
+
+Estado: COMPLETADO
+- Servicio nuevo: core-dag (4211) con endpoints /dag/register, /dag/list, /dag/detail/:id, /dag/run/:id, /dag/runs/:id, /dag/run-status/:runId, /health, /info, /metrics.
+- Almacenamiento: defs en data/dags/<dagId>.json, runs en data/dag-runs/<dagId>/<runId>.json, diag en diagnostics/dag-status.json.
+- Ejecutor: orden topológico, retries/backoff por nodo, estados por nodo/run, métricas Prometheus (dag_runs_total, dag_run_duration_seconds, dag_node_success_total, dag_node_failures_total).
+- Política: consulta core-policy antes de cada nodo (service_access/pipeline_permissions).
+- Integración scheduler: jobs con dagId disparan /dag/run/:id.
+- Integración pipeline/brain: pueden registrar/ejecutar DAGs vía API.
+
+DAG de ejemplo registrado y ejecutado:
+- sample_dag: extractor(engine-scraper /health GET) -> transformer(core-pipeline /health GET) -> loader(engine-npl /health GET)
+- Run sample: runId 02e49471-61bb-4ea5-b2b5-0f9f2dcf87ac, status success.
+
+Compose: añadido servicio core-dag con healthcheck, restart unless-stopped, límites CPU/MEM, volúmenes de dags y runs.
+
+Limitaciones/TODO:
+- Decision-node/notifier sin lógica específica (se ejecutan como pasos normales).
+- Condiciones/branching avanzadas pendientes para versiones futuras.
+- Sin UI (hooks list/detalle/runs listos para dashboard).

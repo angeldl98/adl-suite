@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Meta Simulator API (scaffold)
+  version: 0.0.1
+paths:
+  /meta/simulator/scenarios:
+    post:
+      tags: [meta-simulator]
+      summary: Ejecuta escenario
+      responses:
+        '200':
+          description: Resultado placeholder
+  /meta/simulator/crisis:
+    post:
+      tags: [meta-simulator]
+      summary: Reproduce crisis
+      responses:
+        '200':
+          description: Resultado placeholder
+  /meta/simulator/compare:
+    post:
+      tags: [meta-simulator]
+      summary: Compara modelos
+      responses:
+        '200':
+          description: Resultado placeholder

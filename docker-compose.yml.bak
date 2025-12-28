@@ -1,0 +1,263 @@
+networks:
+  adl-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  secrets-data:
+  logs-data:
+  caddy_data:
+  caddy_config:
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: adl-postgres
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      POSTGRES_USER: adl
+      POSTGRES_DB: adl_core
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adl"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+    cpus: 1.0
+
+  redis:
+    image: redis:7-alpine
+    container_name: adl-redis
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    networks:
+      - adl-net
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+
+  adl-gateway:
+    build:
+      context: .
+      dockerfile: adl-gateway/Dockerfile
+    container_name: adl-gateway
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      PORT: 4000
+      SECRETS_URL: http://core-secrets:4202
+      GATEWAY_POLICY_ENFORCE: ${GATEWAY_POLICY_ENFORCE:-1}
+      GATEWAY_POLICY_ALLOW_ON_FAILURE: ${GATEWAY_POLICY_ALLOW_ON_FAILURE:-1}
+    depends_on:
+      adl-brain:
+        condition: service_healthy
+      adl-executor:
+        condition: service_healthy
+      adl-knowledge:
+        condition: service_healthy
+      adl-monitor:
+        condition: service_healthy
+      core-policy:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch(\'http://localhost:4210/health\').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+      - secrets-data:/opt/adl-suite/data/secrets
+
+  adl-brain:
+    build:
+      context: .
+      dockerfile: adl-brain/Dockerfile
+    container_name: adl-brain
+    environment:
+      PORT: 4001
+      SECRETS_URL: http://core-secrets:4202
+    networks:
+      - adl-net
+    depends_on:
+      adl-executor:
+        condition: service_healthy
+      adl-knowledge:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+      - secrets-data:/opt/adl-suite/data/secrets
+
+  adl-executor:
+    build:
+      context: .
+      dockerfile: adl-executor/Dockerfile
+    container_name: adl-executor
+    environment:
+      PORT: 4002
+      SECRETS_URL: http://core-secrets:4202
+    networks:
+      - adl-net
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+      - secrets-data:/opt/adl-suite/data/secrets
+      - /opt/adl-suite/sandbox:/opt/adl-suite/sandbox
+
+  adl-monitor:
+    build:
+      context: .
+      dockerfile: adl-monitor/Dockerfile
+    container_name: adl-monitor
+    environment:
+      PORT: 4003
+    networks:
+      - adl-net
+    depends_on:
+      adl-executor:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  adl-knowledge:
+    build:
+      context: .
+      dockerfile: adl-knowledge/Dockerfile
+    container_name: adl-knowledge
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      PORT: 4004
+      KNOWLEDGE_DATABASE_URL: postgres://adl:$(cat data/secrets/postgres.password)@postgres:5432/adl_knowledge
+    networks:
+      - adl-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4004/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+
+  adl-web:
+    build:
+      context: .
+      dockerfile: adl-web/Dockerfile
+    container_name: adl-web
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: https://api.adlsuite.com
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-this-in-production}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-https://adlsuite.com}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: adl
+      # POSTGRES_PASSWORD loaded from env_file (runtime.env)
+      POSTGRES_DB: adl_core
+      PREMIUM_EMAILS: ${PREMIUM_EMAILS:-angel.diaz.lopez98@gmail.com}
+    networks:
+      - adl-net
+    depends_on:
+      adl-gateway:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+
+
+  core-auth:
+    image: adl-suite-core-auth
+    container_name: core-auth
+    restart: unless-stopped
+    env_file:
+      - data/secrets/runtime.env
+    depends_on:
+      - postgres
+    ports:
+      - "4205:4205"
+    networks:
+      - adl-net
+
+
+
+  core-policy:
+    build:
+      context: .
+      dockerfile: core/core-policy/Dockerfile
+    container_name: core-policy
+    environment:
+      PORT: 4210
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch(\'http://localhost:4210/health\').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+      - /opt/adl-suite/data/policy-engine:/opt/adl-suite/data/policy-engine

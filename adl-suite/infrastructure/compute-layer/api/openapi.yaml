@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Compute Layer API (scaffold)
+  version: 0.0.1
+paths:
+  /compute/jobs:
+    post:
+      tags: [compute]
+      summary: Encola job GPU
+      responses:
+        '202':
+          description: Job aceptado (placeholder)
+    get:
+      tags: [compute]
+      summary: Lista jobs
+      responses:
+        '200':
+          description: Lista placeholder
+  /compute/models:
+    get:
+      tags: [compute]
+      summary: Lista modelos servidos
+      responses:
+        '200':
+          description: Lista placeholder

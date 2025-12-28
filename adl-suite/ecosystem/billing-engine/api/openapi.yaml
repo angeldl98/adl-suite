@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Billing Engine API (scaffold)
+  version: 0.0.1
+paths:
+  /billing/usage:
+    post:
+      tags: [billing]
+      summary: Registra uso (stub)
+      responses:
+        '202':
+          description: Uso aceptado (placeholder)
+  /billing/invoice:
+    post:
+      tags: [billing]
+      summary: Genera factura (stub)
+      responses:
+        '200':
+          description: Factura placeholder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  total:
+                    type: number
+  /billing/pricing:
+    get:
+      tags: [billing]
+      summary: Lista reglas de precio
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    metric:
+                      type: string
+                    pricePerUnit:
+                      type: number

@@ -1,0 +1,41 @@
+ADL Suite v5 - Phase 5 Report
+Date: 2025-12-11
+
+Resumen de cambios clave
+- Entorno y secretos: .env.example ampliado (LLM keys, dominios, seguridad, DB, embeddings). PRODUCTION_ENV_VARS.md documenta propósito y ejemplos. Integración con core-secrets como fuente preferida.
+- LLM adapters: OpenAI/Anthropic/Gemini con selección automática, logging estructurado, métricas Prometheus, fallback mock sin claves. Documentado en BRAIN_DESIGN.md.
+- RAG: Embeddings reales vía OpenAI con fallback offline. Métricas, manejo de errores, pgvector dimension configurable. RAG_PIPELINE.md añadido.
+- Seguridad host: UFW (22/80/443), SSH hardening (sin password), fail2ban para sshd, logrotate para logs de servicios. SECURITY_HARDENING.md creado.
+- Reverse proxy: Caddy en docker compose con placeholders de dominio, puertos 80/443, backend hacia adl-web y adl-gateway. DOMAINS_AND_SSL.md creado.
+- Políticas y auth: Políticas de producción en data/policy-engine/policies.json, middleware del dashboard exige rol admin, ADL_POLICY_ENGINE.md ampliado.
+- Backups: scripts/backup_postgres.sh + cron diario 03:00, retención 14 días, BACKUP_STRATEGY.md.
+- CI/CD: CI_CD_DOC.md con flujo de producción, versionado/tagging, release notes en releases/RELEASE_NOTES.log.
+
+Estado de contenedores (docker compose ps)
+- Todos los servicios HEALTHY.
+- Caddy en ejecución con dominios placeholder (example.com/dashboard/api.example.com).
+
+Variables que debe completar el usuario antes de producción
+- OPENAI_API_KEY, OPENAI_EMBEDDINGS_MODEL (opcional), ANTHROPIC_API_KEY, GEMINI_API_KEY
+- ADL_PRIMARY_DOMAIN, ADL_DASHBOARD_DOMAIN, ADL_API_DOMAIN
+- JWT_SECRET, ADMIN_TOKEN (reemplazar bootstrap), ENCRYPTION_MASTER_KEY, SECRET_MASTER_KEY
+- POSTGRES_URL, KNOWLEDGE_DATABASE_URL, REDIS_URL
+- GATEWAY_API_KEY, SECRETS_URL (si cambia)
+- NODE_ENV=production, EMBEDDING_DIM (opcional)
+
+DNS/SSL pendientes
+- Crear registros A para los tres dominios apuntando a la IP del servidor.
+- Tras propagar DNS, reiniciar caddy: `docker compose up -d caddy`.
+- Reemplazar email en Caddyfile con uno real.
+
+Backups y retención
+- Cron diario 03:00 -> /opt/adl-suite/backups, nombres con timestamp. Retención 14 días (ajustable).
+- Considerar copia externa periódica de backups.
+
+Pendientes para el usuario
+- Ingresar todas las API keys y secretos en core-secrets o variables de entorno.
+- Sustituir dominios placeholder en docker-compose/Caddyfile.
+- Validar flujo de login/dashboard con rol admin real.
+- Revisar si se desea cerrar puertos Postgres/Redis externamente (UFW ya bloquea).
+- Añadir notas de release al desplegar (releases/RELEASE_NOTES.log).
+

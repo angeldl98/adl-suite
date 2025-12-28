@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 scraper API (scaffold)
+  version: 0.0.1
+paths:
+  /scraper/status:
+    get:
+      tags: [scraper]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /scraper/config:
+    get:
+      tags: [scraper]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

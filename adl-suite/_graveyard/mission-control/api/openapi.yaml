@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 mission-control API (scaffold)
+  version: 0.0.1
+paths:
+  /mission-control/status:
+    get:
+      tags: [mission-control]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /mission-control/config:
+    get:
+      tags: [mission-control]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

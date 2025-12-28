@@ -1,0 +1,27 @@
+POLICY ENGINE REPORT (F4.1)
+Fecha: $(date)
+
+Creado servicio: core-policy (porta 4210)
+- Endpoints: /policy/evaluate, /policy/list, /policy/add, /policy/update, /policy/delete, /health, /info, /metrics
+- Almacenamiento: /opt/adl-suite/data/policy-engine/policies.json
+- Logs: /opt/adl-suite/logs/service-logs/core-policy.log
+- Evaluador: minimatch para rutas, allow/deny por rol, auditoría en logs.
+
+Integraciones:
+- Gateway: middleware consulta core-policy; niega con 403 si política rechaza.
+- Brain: verifica pipeline_permissions/service_access antes de encolar/ejecutar tareas.
+
+Políticas iniciales cargadas:
+- gateway-route-protection (route_permissions /engine/trading/** allow admin,service; deny read-only)
+- service-access-brain-executor (service_access brain->executor)
+- pipeline-brain-run (pipeline_permissions embeddings allow admin,service; deny read-only)
+
+Compose:
+- Añadido servicio core-policy con healthcheck, restart unless-stopped, límites de recursos y volúmenes.
+
+Estado:
+- Todos los contenedores HEALTHY.
+- core-policy responde y se integra con gateway/brain.
+
+Pruebas rápidas:
+- policies.json sembrado; healthcheck OK; build y up completados sin errores.

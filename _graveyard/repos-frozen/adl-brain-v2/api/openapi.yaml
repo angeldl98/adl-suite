@@ -1,0 +1,29 @@
+openapi: 3.0.0
+info:
+  title: ADL Brain v2 API
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      responses:
+        '200':
+          description: ok
+  /tasks:
+    get:
+      summary: Task graph status
+      responses:
+        '200':
+          description: stub
+  /orchestration:
+    post:
+      summary: Orchestrate multi-microservice tasks
+      responses:
+        '200':
+          description: stub
+  /tools:
+    get:
+      summary: List tools
+      responses:
+        '200':
+          description: stub

@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info:
+  title: Prediction Engine API (Scaffold)
+  version: 0.0.1
+paths:
+  /prediction/pipelines:
+    get:
+      summary: List pipelines (placeholder)
+      tags: [prediction]
+      responses:
+        '200':
+          description: OK
+  /prediction/run:
+    post:
+      summary: Run prediction (placeholder)
+      tags: [prediction]
+      responses:
+        '200':
+          description: OK
+
+
+
+
+
+
+
+
+

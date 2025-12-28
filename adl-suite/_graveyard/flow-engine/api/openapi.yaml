@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 flow-engine API (scaffold)
+  version: 0.0.1
+paths:
+  /flow-engine/status:
+    get:
+      tags: [flow-engine]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /flow-engine/config:
+    get:
+      tags: [flow-engine]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

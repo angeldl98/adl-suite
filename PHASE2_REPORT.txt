@@ -1,0 +1,27 @@
+ADL Suite v5 - Fase 2 Reporte
+Fecha: $(date)
+
+Resumen de mejoras:
+- Endurecimiento Executor: sandbox /opt/adl-suite/sandbox, whitelist cmds, límites timeout/buffer, uid/gid nobody, sin shell, cap_drop ALL, no-new-privileges.
+- Validación Zod y handlers de error sanitizados en servicios clave.
+- Librerías compartidas actualizadas: logging, metrics, env, http-client con retry, queue/event emitter, validation helper.
+- Secrets manager AES-256-GCM con almacenamiento en volumen; integrado con Gateway/Brain/Executor.
+- Pipeline engine con steps y runs; scheduler cron con callbacks HTTP y métricas.
+- Observabilidad: /metrics en todos los servicios, logs JSON en logs/service-logs, métricas de contenedores en logs/metrics.log, diagnósticos JSON en /opt/adl-suite/diagnostics y endpoint /diagnostics en gateway.
+- Dockerfiles optimizados y CMD ajustado (dist/src/index.js), .dockerignore y volúmenes estandarizados.
+- docker-compose mejorado con depends_on healthy, restart unless-stopped, límites de recursos, security_opt/cap_drop en executor, volúmenes de logs y secrets.
+- Documentación generada: TECHNICAL_OVERVIEW.md, SERVICE_MAP.md, EXECUTOR_SECURITY.md, LOGGING_OVERVIEW.md, README actualizado.
+
+Estado final:
+- Todos los contenedores HEALTHY (ver docker ps).
+- Volúmenes: pgdata, secrets-data, logs-data, bind sandbox.
+
+Incidencias auto-resueltas:
+- Ajuste CMD para servicios Node a dist/src/index.js.
+- Rebuild completo de imágenes tras cambios de seguridad.
+
+Siguientes pasos sugeridos:
+- Agregar autenticación robusta (JWT/OIDC) en gateway y servicios internos.
+- Implementar embeddings reales y pipelines ETL conectados a knowledge.
+- Añadir pruebas automatizadas y CI/CD.
+- Endurecer más el sandbox con seccomp/apparmor específicos si se requiere.

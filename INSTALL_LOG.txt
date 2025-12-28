@@ -1,0 +1,23 @@
+ADL Suite v5 - Fase 1 Instalación (Autogenerado)
+Fecha: $(date)
+
+Resumen:
+- Dependencias instaladas: Docker 29.1.2, Compose v5, Node 20.19.6, Python 3.11.14, Redis (host), PostgreSQL 15 (host y contenedor).
+- Estructura generada en /opt/adl-suite con 20 servicios (gateway, brain, executor, monitor, knowledge, web, engines x9, core x3).
+- Docker Compose construido y levantado con contenedores saludables.
+
+Incidencias auto-resueltas:
+- Puerto 6379 en uso por redis del host -> servicio host detenido para permitir contenedor.
+- Puerto 5432 en uso por postgres del host -> servicio host detenido para permitir contenedor.
+- Healthcheck de adl-gateway requería API key -> reordenado middleware para permitir /health.
+- Healthcheck de adl-web fallaba por Dockerfile -> simplificado a npm start copiando .next.
+
+Estados finales:
+- Todos los contenedores en estado HEALTHY (ver docker ps).
+
+Siguientes pasos sugeridos (Fase 2):
+- Configurar credenciales seguras y rotación en core-secrets.
+- Ajustar reglas de API key y rate limiting en adl-gateway.
+- Implementar embeddings reales en adl-knowledge y pipelines de ingesta.
+- Endurecer sandbox de adl-executor y lista blanca de comandos.
+- Añadir pipelines CI/CD y tests automatizados.

@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Data Exchange API (scaffold)
+  version: 0.0.1
+paths:
+  /data-exchange/datasets:
+    get:
+      tags: [data-exchange]
+      summary: Lista datasets
+      responses:
+        '200':
+          description: Lista placeholder
+    post:
+      tags: [data-exchange]
+      summary: Publica dataset
+      responses:
+        '201':
+          description: Dataset creado (placeholder)
+  /data-exchange/access:
+    post:
+      tags: [data-exchange]
+      summary: Solicita acceso a dataset
+      responses:
+        '202':
+          description: Solicitud registrada (placeholder)

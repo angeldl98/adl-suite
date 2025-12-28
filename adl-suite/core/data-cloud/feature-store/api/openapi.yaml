@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Data Cloud feature-store API (Scaffold)
+  version: 0.0.1
+paths:
+  /data-cloud/feature-store/status:
+    get:
+      summary: Status placeholder
+      tags: [data-cloud-feature-store]
+      responses:
+        200: { description: OK }

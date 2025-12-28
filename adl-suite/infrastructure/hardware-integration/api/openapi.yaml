@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Hardware Integration API (scaffold)
+  version: 0.0.1
+paths:
+  /hardware/adapters:
+    get:
+      tags: [hardware]
+      summary: Lista adaptadores
+      responses:
+        '200':
+          description: Lista placeholder
+    post:
+      tags: [hardware]
+      summary: Registra adaptador
+      responses:
+        '201':
+          description: Adaptador creado (placeholder)
+  /hardware/tests:
+    post:
+      tags: [hardware]
+      summary: Ejecuta test harness
+      responses:
+        '202':
+          description: Test lanzado (placeholder)

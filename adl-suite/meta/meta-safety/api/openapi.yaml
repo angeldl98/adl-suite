@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Meta Safety API (scaffold)
+  version: 0.0.1
+paths:
+  /meta/safety/policies:
+    get:
+      tags: [meta-safety]
+      summary: Lista políticas
+      responses:
+        '200':
+          description: Lista placeholder
+  /meta/safety/thresholds:
+    get:
+      tags: [meta-safety]
+      summary: Lista umbrales
+      responses:
+        '200':
+          description: Lista placeholder
+  /meta/safety/actions:
+    post:
+      tags: [meta-safety]
+      summary: Evalúa acción
+      responses:
+        '200':
+          description: Resultado placeholder

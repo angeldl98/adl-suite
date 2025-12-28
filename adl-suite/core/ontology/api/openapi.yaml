@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info:
+  title: ADL Ontology API (Scaffold)
+  version: 0.0.1
+paths:
+  /ontology/entities:
+    get:
+      summary: List ontology entities (placeholder)
+      tags: [ontology]
+      responses:
+        '200':
+          description: OK
+  /ontology/relations:
+    get:
+      summary: List relations (placeholder)
+      tags: [ontology]
+      responses:
+        '200':
+          description: OK
+
+
+
+
+
+
+
+
+

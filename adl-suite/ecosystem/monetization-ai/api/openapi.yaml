@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Monetization AI API (scaffold)
+  version: 0.0.1
+paths:
+  /monetization/pricing-opt:
+    post:
+      tags: [monetization-ai]
+      summary: Calcula pricing óptimo
+      responses:
+        '200':
+          description: Resultado placeholder
+  /monetization/revenue:
+    post:
+      tags: [monetization-ai]
+      summary: Predice revenue
+      responses:
+        '200':
+          description: Resultado placeholder
+  /monetization/costs:
+    post:
+      tags: [monetization-ai]
+      summary: Analiza costos
+      responses:
+        '200':
+          description: Resultado placeholder

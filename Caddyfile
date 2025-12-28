@@ -1,0 +1,56 @@
+# Caddyfile - ADL Suite (producción)
+{
+  email admin@adlsuite.com
+}
+
+http://adlsuite.com {
+  redir https://adlsuite.com{uri}
+}
+
+http://dashboard.adlsuite.com {
+  redir https://dashboard.adlsuite.com{uri}
+}
+
+http://api.adlsuite.com {
+  redir https://api.adlsuite.com{uri}
+}
+
+adlsuite.com {
+  encode gzip
+  handle /subastas/pro* {
+    header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    header Pragma "no-cache"
+    reverse_proxy adl-web:3000
+  }
+  handle /api/subastas/pro* {
+    header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    header Pragma "no-cache"
+    reverse_proxy adl-web:3000
+  }
+  handle /dashboard* {
+    header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    header Pragma "no-cache"
+    reverse_proxy adl-web:3000
+  }
+  handle {
+    header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    header Pragma "no-cache"
+    reverse_proxy adl-web:3000
+  }
+}
+
+www.adlsuite.com {
+  redir https://adlsuite.com{uri} 301
+}
+
+dashboard.adlsuite.com {
+  encode gzip
+  header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  header Pragma "no-cache"
+  reverse_proxy adl-web:3000
+}
+
+api.adlsuite.com {
+  encode gzip
+  reverse_proxy adl-gateway:4000
+}

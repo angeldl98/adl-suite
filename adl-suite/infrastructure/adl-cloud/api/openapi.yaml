@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Cloud API (scaffold)
+  version: 0.0.1
+paths:
+  /cloud/resources:
+    get:
+      tags: [adl-cloud]
+      summary: Lista recursos
+      responses:
+        '200':
+          description: Lista placeholder
+    post:
+      tags: [adl-cloud]
+      summary: Crea recurso (stub)
+      responses:
+        '201':
+          description: Recurso creado (placeholder)
+  /cloud/orchestration:
+    post:
+      tags: [adl-cloud]
+      summary: Plan de orquestación
+      responses:
+        '200':
+          description: Plan generado (placeholder)

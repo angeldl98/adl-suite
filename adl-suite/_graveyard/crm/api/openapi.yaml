@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 crm API (scaffold)
+  version: 0.0.1
+paths:
+  /crm/status:
+    get:
+      tags: [crm]
+      summary: Estado del servicio
+      responses:
+        '200':
+          description: Estado placeholder
+  /crm/config:
+    get:
+      tags: [crm]
+      summary: Configuración planificada
+      responses:
+        '200':
+          description: Config placeholder

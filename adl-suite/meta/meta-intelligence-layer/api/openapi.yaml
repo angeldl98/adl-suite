@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Meta-Intelligence API (scaffold)
+  version: 0.0.1
+paths:
+  /meta/intelligence/self-eval:
+    post:
+      tags: [meta-intelligence]
+      summary: Ejecuta auto-evaluación
+      responses:
+        '200':
+          description: Resultado placeholder
+  /meta/intelligence/coherence:
+    post:
+      tags: [meta-intelligence]
+      summary: Chequea coherencia
+      responses:
+        '200':
+          description: Resultado placeholder

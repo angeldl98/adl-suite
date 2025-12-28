@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Meta Optimizer API (scaffold)
+  version: 0.0.1
+paths:
+  /meta/optimizer/hp:
+    post:
+      tags: [meta-optimizer]
+      summary: Ajusta hiperparámetros
+      responses:
+        '200':
+          description: Resultado placeholder
+  /meta/optimizer/architecture:
+    post:
+      tags: [meta-optimizer]
+      summary: Optimiza arquitectura
+      responses:
+        '200':
+          description: Resultado placeholder
+  /meta/optimizer/cost-performance:
+    post:
+      tags: [meta-optimizer]
+      summary: Balancea costo/rendimiento
+      responses:
+        '200':
+          description: Resultado placeholder

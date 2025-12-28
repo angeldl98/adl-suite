@@ -1,0 +1,26 @@
+F4.5 - ADL-SCRIPT (Internal DSL)
+---------------------------------
+
+Alcance:
+- Servicio nuevo `core-adlscript` (4213) con API: /script/validate, /script/register, /script/list, /script/detail/:id, /script/run, más /health /info /metrics.
+- DSL versionado (1.0) con pasos y dependencias inputFrom/payloadFrom; soporte de acciones: http.call, brain.agent, pipeline.run/register/store, dag.run, eventbus.publish, schedule.register, transform.pass/pick/merge(+wildcards), exec.sandbox (Executor), enforce.policy.
+- Runtime: validación Zod, ejecución por lotes en paralelo de pasos sin dependencias, reintentos x3 con backoff, correlationId/traceId, eventos al Event Bus (script.started/step.started/step.completed/failed/completed), métricas Prometheus: scripts_run_total, script_failures_total, script_step_duration_seconds, script_runtime_seconds, diagnósticos en /opt/adl-suite/diagnostics/adl-scripts-status.json.
+- Almacenamiento: scripts en /opt/adl-suite/data/adl-scripts/<id>.adlscript y registry.json.
+
+Integraciones:
+- Policy Engine: check en /script/run y acción enforce.policy por paso.
+- Executor: exec.sandbox escribe con /executor/fs-write y lee con /executor/run en sandbox.
+- Event Bus: publicaciones de runtime y acción eventbus.publish.
+- Scheduler: schedule.register genera jobs hacia /script/run.
+- Pipeline Engine y DAG Engine: acciones pipeline.* y dag.run.
+- Brain: nueva ruta /brain/script/run con policy check, eventos brain.scripts.executed/errors; agentes Builder/Verifier/Critic entienden ADL-SCRIPT.
+
+Pruebas realizadas:
+- Registro de script demo via /script/register (ping a core-eventbus + publish).
+- Ejecución via /brain/script/run id=demo-script → completed; diagnósticos actualizados, contenedores HEALTHY.
+
+Limitaciones / TODO:
+- LLM adapter sigue siendo placeholder.
+- Verificaciones adicionales de seguridad/semántica podrían ampliarse (por ejemplo validar transforms complejos, límites de recursos por paso).
+- Persistencia de runs y reintentos avanzados (estado durable) pendiente.
+

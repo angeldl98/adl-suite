@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Data Cloud datalake API (Scaffold)
+  version: 0.0.1
+paths:
+  /data-cloud/datalake/status:
+    get:
+      summary: Status placeholder
+      tags: [data-cloud-datalake]
+      responses:
+        200: { description: OK }

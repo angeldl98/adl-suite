@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: ADL V3 Knowledge Graph API (scaffold)
+  version: 0.0.1
+  description: Endpoints de grafo (solo lectura/escritura stub).
+paths:
+  /knowledge-graph/nodes:
+    post:
+      tags: [knowledge-graph]
+      summary: Crea un nodo (stub)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Nodo creado (placeholder)
+    get:
+      tags: [knowledge-graph]
+      summary: Lista nodos (stub)
+      responses:
+        '200':
+          description: Lista placeholder
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+  /knowledge-graph/edges:
+    post:
+      tags: [knowledge-graph]
+      summary: Crea arista (stub)
+      responses:
+        '201':
+          description: Arista creada (placeholder)
+  /knowledge-graph/neighbors/{id}:
+    get:
+      tags: [knowledge-graph]
+      summary: Vecinos de un nodo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Vecinos (placeholder)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object

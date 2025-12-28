@@ -1,0 +1,34 @@
+{
+  "lastRun": {
+    "runId": "98db7acb-1fb8-4a48-8734-035d63bf6373",
+    "scriptName": "demo-script",
+    "startedAt": "2025-12-10T22:54:21.134Z",
+    "finishedAt": "2025-12-10T22:54:21.217Z",
+    "status": "completed",
+    "steps": [
+      {
+        "step": "ping",
+        "status": "success",
+        "output": {
+          "status": "ok",
+          "service": "core-eventbus",
+          "ts": "2025-12-10T22:54:21.197Z"
+        },
+        "startedAt": "2025-12-10T22:54:21.190Z",
+        "finishedAt": "2025-12-10T22:54:21.198Z"
+      },
+      {
+        "step": "notify",
+        "status": "success",
+        "output": {
+          "published": true,
+          "topic": "adlscript.demo.completed"
+        },
+        "startedAt": "2025-12-10T22:54:21.203Z",
+        "finishedAt": "2025-12-10T22:54:21.213Z"
+      }
+    ],
+    "correlationId": "9447a750-0823-49cb-948d-54604e47b0e5",
+    "traceId": "dfc51610-1772-43a7-af4a-7df5473d1ed4"
+  }
+}

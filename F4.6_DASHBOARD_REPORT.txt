@@ -1,0 +1,33 @@
+F4.6 - Enterprise Dashboard (adl-web)
+-------------------------------------
+
+Implementado:
+- Nuevo layout `/dashboard` con sidebar (Overview, Services, Engines, Brain & Agents, DAGs & Pipelines, Event Bus, ADL-Script, Diagnostics, Logs) y topbar (entorno, hora).
+- Auth básica: `/login` + `/api/auth` (token ADMIN_TOKEN -> cookie httpOnly `adl_auth`); middleware protege `/dashboard/*`.
+- API helpers en adl-web:
+  - `/api/services`: health/links de servicios (mapa estático).
+  - `/api/diagnostics`: lee archivos en `/opt/adl-suite/diagnostics`.
+  - `/api/logs`: lista y tail de logs en `/opt/adl-suite/logs/service-logs`.
+- Vistas:
+  - Overview: stats servicios/engines, última ejecución ADL-SCRIPT, paneles de Brain y Event Bus (diagnostics).
+  - Services: tabla con estado, puertos, enlaces health/metrics/info.
+  - Engines: tarjetas por engine y estado.
+  - Brain & Agents: datos desde `agents-status.json`.
+  - DAGs & Pipelines: lista core-dag, detalle y runs del primer DAG disponible.
+  - Event Bus: topics/DLQ desde `eventbus-status.json`.
+  - ADL-SCRIPT: lista desde core-adlscript `/script/list` + botón Run (usa `/brain/script/run`).
+  - Diagnostics: renderiza archivos de diagnóstico clave.
+  - Logs & Metrics: lista logs y tail de últimos 200 registros.
+- Estilos en `globals.css` (grid/cards/pills).
+- Documentación: `DASHBOARD_ENTERPRISE.md`, actualizaciones en `SERVICE_MAP.md` y `GLOBAL_ARCHITECTURE.md`.
+
+Pruebas:
+- `npm run build` (adl-web) después de cambios.
+- `docker compose build adl-web` y `docker compose up -d` (stack healthy).
+- Ejecución de script demo sigue funcional vía `/brain/script/run` (validado antes del build).
+
+Limitaciones/TODO:
+- Datos de métricas/diagnósticos dependen de archivos y endpoints disponibles; sin ellos se muestran estados “unknown”.
+- Visualización DAG/EventBus es básica; se puede mejorar con gráficos y lag per topic.
+- No hay sesión persistente avanzada ni roles; token único ADMIN_TOKEN.
+

@@ -1,0 +1,9 @@
+roles:
+  admin:
+    - "*"
+  brain:
+    - "plan.read"
+    - "plan.write"
+    - "exec.run"
+  viewer:
+    - "plan.read"

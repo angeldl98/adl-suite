@@ -1,0 +1,25 @@
+F4.4 - Agents 2.0 (ADL Brain)
+--------------------------------
+
+Implementado:
+- Nuevos agentes: Routing, Planning, Builder, Execution, Verifier, Critic, Review, Deployment, Memory (common Agent interface con pre/post hooks y logs JSON).
+- Orquestador renovado con workflows complejos (routing→planner→builder→verifier→critic→review→deployment opcional), colas in-memory, eventos al Event Bus y chequeos de Policy Engine.
+- Observabilidad: métricas Prometheus (brain_tasks_processed_total, brain_tasks_by_agent_total, brain_agent_failures_total, brain_agent_duration_seconds, brain_tasks_in_queue), diagnósticos en /opt/adl-suite/diagnostics/agents-status.json, logs JSON con correlationId/traceId.
+- Documentación: AGENTS_2.0.md, BRAIN_DESIGN.md, actualización de GLOBAL_ARCHITECTURE.md.
+- Endpoints nuevos: /agents/status, /brain/deploy/service, /brain/deploy/rollback; memory sweep automático cada 5 minutos.
+
+Event Bus:
+- Publica brain.tasks, brain.decisions, brain.errors, brain.deployments (vía libs/eventbus-client).
+- Suscripción inicial a engine.* , monitor.alerts, scheduler.events (para futuros flujos).
+
+Pruebas ejecutadas (en contenedor adl-brain):
+- POST /tasks → GET /tasks/next con payload agente-demo (execute=true). Flujo completo ok (warnings de verifier/critic por falta de pruebas/config).
+- POST /brain/deploy/service (dry-run, service=adl-brain). Flujo ejecutado; DeploymentAgent falló por policy_denied (Policy Engine exige permiso explícito). Cola queda vacía.
+- Salud de contenedores: todos HEALTHY tras rebuild y restart. adl-brain reconstruido con dist/src/index.js en imagen.
+
+Limitaciones / TODO:
+- LLM adapter es placeholder; conectar LLM real + RAG avanzado.
+- DeploymentAgent en dry-run por defecto; requiere políticas/roles para permitir despliegues reales.
+- VerifierAgent hace validaciones ligeras; faltan suites completas (tests, seguridad).
+- Cola in-memory; pendiente persistencia y reintentos con backoff para workflows.
+

@@ -1,0 +1,9 @@
+{
+  "service": "adl-brain",
+  "group": "brain-consumers",
+  "topics": [
+    "engine.*",
+    "monitor.alerts",
+    "scheduler.events"
+  ]
+}

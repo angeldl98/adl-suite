@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Data Cloud warehouse API (Scaffold)
+  version: 0.0.1
+paths:
+  /data-cloud/warehouse/status:
+    get:
+      summary: Status placeholder
+      tags: [data-cloud-warehouse]
+      responses:
+        200: { description: OK }
