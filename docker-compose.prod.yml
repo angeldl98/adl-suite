@@ -15,7 +15,7 @@ services:
     image: postgres:15
     container_name: adl-postgres
     env_file:
-      - /opt/adl-suite/data/secrets/runtime.env
+      - ./data/secrets/runtime.env
     environment:
       POSTGRES_USER: adl
       POSTGRES_DB: adl_core
@@ -38,13 +38,13 @@ services:
     image: redis:7-alpine
     container_name: adl-redis
     env_file:
-      - /opt/adl-suite/data/secrets/runtime.env
-    command: ["sh", "-c", "redis-server --requirepass \"$REDIS_PASSWORD\""]
+      - ./data/secrets/runtime.env
+    command: ["sh", "-c", "redis-server --requirepass \"$$REDIS_PASSWORD\""]
     networks:
       - adl-net
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$REDIS_PASSWORD\" ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -57,7 +57,7 @@ services:
       dockerfile: core/core-eventbus/Dockerfile
     container_name: core-eventbus
     env_file:
-      - /opt/adl-suite/data/secrets/runtime.env
+      - ./data/secrets/runtime.env
     environment:
       PORT: 4212
       MODE: http
@@ -82,9 +82,10 @@ services:
       context: .
       dockerfile: engines/trading/Dockerfile
     container_name: engine-trading
+    env_file:
+      - ./data/secrets/runtime.env
     environment:
       PORT: 4101
-      TRADING_DATABASE_URL: postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
       EVENTBUS_URL: http://core-eventbus:4212
       MODE: http
     depends_on:
@@ -104,6 +105,8 @@ services:
     cpus: 0.5
     volumes:
       - logs-data:/opt/adl-suite/logs
+    ports:
+      - "4101:4101"
 
   broker-alpaca:
     build:
@@ -111,11 +114,9 @@ services:
       dockerfile: engines/broker-alpaca/Dockerfile
     container_name: broker-alpaca
     env_file:
-      - /opt/adl-suite/data/secrets/runtime.env
+      - ./data/secrets/runtime.env
     environment:
       - PORT=4316
-      - BROKER_MODE=${BROKER_MODE:-paper}
-      - TRADING_DATABASE_URL=postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
       - EVENTBUS_URL=http://core-eventbus:4212
       - MODE=http
     depends_on:
@@ -144,12 +145,10 @@ services:
       dockerfile: engines/reconciler/Dockerfile
     container_name: reconciler
     env_file:
-      - /opt/adl-suite/data/secrets/runtime.env
+      - ./data/secrets/runtime.env
     environment:
       - PORT=4315
-      - TRADING_DATABASE_URL=postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
       - EVENTBUS_URL=http://core-eventbus:4212
-      - RECON_BROKER=${RECON_BROKER:-alpaca}
       - MODE=http
     depends_on:
       postgres:
@@ -177,20 +176,19 @@ services:
       dockerfile: engines/auto-trader/Dockerfile
     container_name: auto-trader
     env_file:
-      - /opt/adl-suite/data/secrets/runtime.env
+      - ./data/secrets/runtime.env
     environment:
       - PORT=4320
       - EVENTBUS_URL=http://core-eventbus:4212
-      - TRADING_DATABASE_URL=postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
-      - AUTO_TRADING_ENABLED=${AUTO_TRADING_ENABLED:-false}
-      - AUTO_TRADING_INTERVAL_SECONDS=${AUTO_TRADING_INTERVAL_SECONDS:-120}
-      - AUTO_TRADING_SYMBOLS=${AUTO_TRADING_SYMBOLS:-AAPL,SPY,QQQ,BTCUSD}
-      - AUTO_MIN_CONFIDENCE=${AUTO_MIN_CONFIDENCE:-0.75}
-      - AUTO_SYMBOL_COOLDOWN_MINUTES=${AUTO_SYMBOL_COOLDOWN_MINUTES:-45}
-      - AUTO_MAX_RISK_PCT_NAV=${AUTO_MAX_RISK_PCT_NAV:-0.25}
-      - AUTO_MAX_GROSS_EXPOSURE_PCT_NAV=${AUTO_MAX_GROSS_EXPOSURE_PCT_NAV:-30}
-      - AUTO_BROKER_ERROR_LIMIT=${AUTO_BROKER_ERROR_LIMIT:-3}
-      - AUTO_BROKER_ERROR_WINDOW_MINUTES=${AUTO_BROKER_ERROR_WINDOW_MINUTES:-30}
+      - AUTO_TRADING_ENABLED=false
+      - AUTO_TRADING_INTERVAL_SECONDS=120
+      - AUTO_TRADING_SYMBOLS=AAPL,SPY,QQQ,BTCUSD
+      - AUTO_MIN_CONFIDENCE=0.75
+      - AUTO_SYMBOL_COOLDOWN_MINUTES=45
+      - AUTO_MAX_RISK_PCT_NAV=0.25
+      - AUTO_MAX_GROSS_EXPOSURE_PCT_NAV=30
+      - AUTO_BROKER_ERROR_LIMIT=3
+      - AUTO_BROKER_ERROR_WINDOW_MINUTES=30
       - MODE=worker
     depends_on:
       core-eventbus:
@@ -215,6 +213,8 @@ services:
   trading-daily-cron:
     image: alpine:3.20
     container_name: trading-daily-cron
+    env_file:
+      - ./data/secrets/runtime.env
     entrypoint: ["/bin/sh","-c"]
     command:
       - |

@@ -18,6 +18,16 @@ const app = express();
 let server: Server | null = null;
 let shuttingDown = false;
 
+function requireEnv(names: string[]) {
+  const missing = names.filter(n => !process.env[n]);
+  if (missing.length) {
+    logger.error('service_error', { reason: 'invalid_env', missing });
+    process.exit(1);
+  }
+}
+
+requireEnv(['PORT', 'MODE', 'TRADING_DATABASE_URL', 'EVENTBUS_URL', 'RECON_BROKER']);
+
 app.use(helmet());
 app.use(cors());
 app.use(bodyParser.json({ limit: '1mb' }));

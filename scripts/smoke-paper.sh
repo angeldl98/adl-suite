@@ -13,11 +13,13 @@ log() {
 }
 
 json_field() {
-  python3 - <<'PY'
-import sys, json, os
-data = json.load(sys.stdin)
+  python3 -c 'import sys,json,os
+data = sys.stdin.read()
+if not data.strip():
+    sys.exit(1)
+obj = json.loads(data)
 path = os.environ.get("FIELD","")
-cur = data
+cur = obj
 for part in path.split("."):
     if isinstance(cur, dict):
         cur = cur.get(part)
@@ -29,8 +31,7 @@ if cur is None:
 elif isinstance(cur, (str,int,float)):
     print(cur)
 else:
-    print(json.dumps(cur))
-PY
+    print(json.dumps(cur))'
 }
 
 log "creating account"

@@ -37,6 +37,16 @@ let shuttingDown = false;
 let server: Server | null = null;
 let loopTimer: NodeJS.Timeout | null = null;
 
+function requireEnv(names: string[]) {
+  const missing = names.filter(n => !process.env[n]);
+  if (missing.length) {
+    logger.error('service_error', { reason: 'invalid_env', missing });
+    process.exit(1);
+  }
+}
+
+requireEnv(['PORT', 'MODE', 'EVENTBUS_URL', 'TRADING_DATABASE_URL', 'AUTO_TRADING_ENABLED']);
+
 async function healthCheck() {
   return { status: 'ok', enabled, intervalMs, symbols, mode };
 }

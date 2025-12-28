@@ -37,6 +37,16 @@ let server: Server | null = null;
 let shuttingDown = false;
 const cleanup: Array<() => void> = [];
 
+function requireEnv(names: string[]) {
+  const missing = names.filter(n => !process.env[n]);
+  if (missing.length) {
+    logger.error('service_error', { reason: 'invalid_env', missing });
+    process.exit(1);
+  }
+}
+
+requireEnv(['PORT', 'MODE', 'TRADING_DATABASE_URL', 'EVENTBUS_URL']);
+
 const orderCreated = new client.Counter({
   name: 'trading_orders_created_total',
   help: 'Total de órdenes creadas'
