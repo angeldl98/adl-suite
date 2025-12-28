@@ -1,0 +1,230 @@
+name: adl-suite
+
+networks:
+  adl-net:
+    external: true
+    name: adl-infra_adl-net
+
+volumes:
+  pgdata:
+  logs-data:
+  secrets-data:
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: adl-postgres
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      POSTGRES_USER: adl
+      POSTGRES_DB: adl_core
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "0.0.0.0:5432:5432"
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adl"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+    cpus: 1.0
+
+  redis:
+    image: redis:7-alpine
+    container_name: adl-redis
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    command: ["sh", "-c", "redis-server --requirepass \"$REDIS_PASSWORD\""]
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$REDIS_PASSWORD\" ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+
+  core-eventbus:
+    build:
+      context: .
+      dockerfile: core/core-eventbus/Dockerfile
+    container_name: core-eventbus
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      PORT: 4212
+      MODE: http
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4212/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+
+  engine-trading:
+    build:
+      context: .
+      dockerfile: engines/trading/Dockerfile
+    container_name: engine-trading
+    environment:
+      PORT: 4101
+      TRADING_DATABASE_URL: postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
+      EVENTBUS_URL: http://core-eventbus:4212
+      MODE: http
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-eventbus:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4101/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+
+  broker-alpaca:
+    build:
+      context: .
+      dockerfile: engines/broker-alpaca/Dockerfile
+    container_name: broker-alpaca
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      - PORT=4316
+      - BROKER_MODE=${BROKER_MODE:-paper}
+      - TRADING_DATABASE_URL=postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
+      - EVENTBUS_URL=http://core-eventbus:4212
+      - MODE=http
+    depends_on:
+      core-eventbus:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4316/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+    ports:
+      - "4316:4316"
+
+  reconciler:
+    build:
+      context: .
+      dockerfile: engines/reconciler/Dockerfile
+    container_name: reconciler
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      - PORT=4315
+      - TRADING_DATABASE_URL=postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
+      - EVENTBUS_URL=http://core-eventbus:4212
+      - RECON_BROKER=${RECON_BROKER:-alpaca}
+      - MODE=http
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-eventbus:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4315/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+    ports:
+      - "4315:4315"
+
+  auto-trader:
+    build:
+      context: .
+      dockerfile: engines/auto-trader/Dockerfile
+    container_name: auto-trader
+    env_file:
+      - /opt/adl-suite/data/secrets/runtime.env
+    environment:
+      - PORT=4320
+      - EVENTBUS_URL=http://core-eventbus:4212
+      - TRADING_DATABASE_URL=postgres://adl:${POSTGRES_PASSWORD:-60DBhWsncNzkTpTb8L8oEBNBtmOCCZwh}@adl-postgres:5432/adl_core
+      - AUTO_TRADING_ENABLED=${AUTO_TRADING_ENABLED:-false}
+      - AUTO_TRADING_INTERVAL_SECONDS=${AUTO_TRADING_INTERVAL_SECONDS:-120}
+      - AUTO_TRADING_SYMBOLS=${AUTO_TRADING_SYMBOLS:-AAPL,SPY,QQQ,BTCUSD}
+      - AUTO_MIN_CONFIDENCE=${AUTO_MIN_CONFIDENCE:-0.75}
+      - AUTO_SYMBOL_COOLDOWN_MINUTES=${AUTO_SYMBOL_COOLDOWN_MINUTES:-45}
+      - AUTO_MAX_RISK_PCT_NAV=${AUTO_MAX_RISK_PCT_NAV:-0.25}
+      - AUTO_MAX_GROSS_EXPOSURE_PCT_NAV=${AUTO_MAX_GROSS_EXPOSURE_PCT_NAV:-30}
+      - AUTO_BROKER_ERROR_LIMIT=${AUTO_BROKER_ERROR_LIMIT:-3}
+      - AUTO_BROKER_ERROR_WINDOW_MINUTES=${AUTO_BROKER_ERROR_WINDOW_MINUTES:-30}
+      - MODE=worker
+    depends_on:
+      core-eventbus:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4320/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - logs-data:/opt/adl-suite/logs
+    ports:
+      - "4320:4320"
+
+  trading-daily-cron:
+    image: alpine:3.20
+    container_name: trading-daily-cron
+    entrypoint: ["/bin/sh","-c"]
+    command:
+      - |
+        apk add --no-cache curl
+        echo "0 0 * * * curl -s -X POST http://engine-trading:4101/pnl/daily-rollup >/proc/1/fd/1 2>/proc/1/fd/2" > /etc/crontabs/root
+        crond -f -d 8
+    depends_on:
+      engine-trading:
+        condition: service_healthy
+    networks:
+      - adl-net
+    restart: unless-stopped
+

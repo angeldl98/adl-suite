@@ -18,6 +18,7 @@ import { fetchBars } from './services/price';
 import { insertBars, insertDecision, insertFeatures, insertSignalRaw, insertTradeContext, getState } from './services/store';
 import { computeDaily } from './services/metrics';
 import { refineRules } from './services/refinement';
+import { Server } from 'http';
 
 const serviceName = 'auto-trader';
 const servicePort = Number(process.env.PORT) || 4320;
@@ -31,9 +32,13 @@ const maxGrossExposurePct = Number(process.env.AUTO_MAX_GROSS_EXPOSURE_PCT_NAV |
 const brokerErrorLimit = Number(process.env.AUTO_BROKER_ERROR_LIMIT || 3);
 const brokerErrorWindowMinutes = Number(process.env.AUTO_BROKER_ERROR_WINDOW_MINUTES || 30);
 const dataSource = process.env.ALPACA_DATA_URL || 'https://data.alpaca.markets';
+const mode = (process.env.MODE || 'worker').toLowerCase();
+let shuttingDown = false;
+let server: Server | null = null;
+let loopTimer: NodeJS.Timeout | null = null;
 
 async function healthCheck() {
-  return { status: 'ok', enabled, intervalMs, symbols };
+  return { status: 'ok', enabled, intervalMs, symbols, mode };
 }
 
 async function shouldPause(client: any) {
@@ -70,8 +75,13 @@ async function placeOrder(portfolioId: string, accountId: string, symbol: string
 }
 
 async function loop() {
+  if (shuttingDown) return;
   const client = await pool.connect();
   try {
+    if (!enabled) {
+      logger.info('auto_trading_disabled', { service: serviceName, mode });
+      return;
+    }
     if (await shouldPause(client)) {
       logger.info('auto_trader_paused');
       return;
@@ -169,9 +179,13 @@ async function loop() {
         await addError(client, msg);
       }
     }
+  } catch (err: any) {
+    logger.error('service_error', { error: err?.message });
   } finally {
     client.release();
-    setTimeout(loop, intervalMs);
+    if (!shuttingDown) {
+      loopTimer = setTimeout(loop, intervalMs);
+    }
   }
 }
 
@@ -205,6 +219,11 @@ function inferSession() {
 }
 
 async function bootstrap() {
+  if (mode !== 'worker') {
+    logger.error('service_error', { reason: 'invalid_mode', mode });
+    process.exit(1);
+  }
+  logger.info('service_start', { service: serviceName, mode, port: servicePort });
   await runMigrations(pool);
   const app = express();
   app.use(helmet());
@@ -212,7 +231,7 @@ async function bootstrap() {
   app.use(bodyParser.json({ limit: '1mb' }));
   app.use(morgan('combined', { stream: { write: msg => logger.info(msg.trim()) } }));
   app.get('/metrics', metricsEndpoint());
-  app.get('/health', async (_req, res) => res.json({ status: 'ok' }));
+  app.get('/health', async (_req, res) => res.json({ status: 'ok', mode }));
   app.get('/info', async (_req, res) => res.json(await healthCheck()));
   app.post('/metrics/performance/run', async (req, res) => {
     const date = req.body?.date || new Date().toISOString().slice(0, 10);
@@ -220,12 +239,31 @@ async function bootstrap() {
     const disabled = await refineRules(pool);
     res.json({ perf, disabled });
   });
-  app.listen(servicePort, () => logger.info(`${serviceName} listening on ${servicePort}`));
+  server = app.listen(servicePort, () => logger.info('service_ready', { service: serviceName, mode, port: servicePort }));
   loop();
 }
 
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info('service_stop', { service: serviceName, signal });
+  if (loopTimer) clearTimeout(loopTimer);
+  const finish = () =>
+    pool
+      .end()
+      .catch(err => logger.warn('pool_end_failed', { error: err?.message }))
+      .finally(() => process.exit(0));
+  if (server) {
+    server.close(finish);
+  } else {
+    finish();
+  }
+}
+
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig as NodeJS.Signals, () => shutdown(sig)));
+
 bootstrap().catch(err => {
-  logger.error('bootstrap_failed', { error: err?.message });
-  process.exit(1);
+  logger.error('service_error', { error: err?.message });
+  shutdown('error');
 });
 

@@ -14,6 +14,13 @@ const SERVICE = 'engine-trading';
 const GROUP = 'trading-consumers';
 
 export async function startEventConsumer() {
+  let stopped = false;
+  let timer: NodeJS.Timeout | null = null;
+  const stop = () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+
   const topics = [EventTopics.trading.orderAck, EventTopics.trading.orderFill, EventTopics.trading.orderRejected];
   const ensureSubscribed = async () => {
     try {
@@ -25,6 +32,7 @@ export async function startEventConsumer() {
   };
   await ensureSubscribed();
   async function loop() {
+    if (stopped) return;
     const client = await pool.connect();
     try {
       for (const topic of topics) {
@@ -62,11 +70,14 @@ export async function startEventConsumer() {
       }
     } finally {
       client.release();
-      setTimeout(loop, 500);
+      if (!stopped) {
+        timer = setTimeout(loop, 500);
+      }
     }
   }
 
   loop();
+  return stop;
 }
 
 async function handleAck(client: any, orderId: string) {

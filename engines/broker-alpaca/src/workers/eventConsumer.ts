@@ -8,12 +8,20 @@ const GROUP = 'broker-alpaca';
 const SERVICE = 'broker-alpaca';
 
 export function startEventConsumer(pool: Pool) {
+  let stopped = false;
+  let timer: NodeJS.Timeout | null = null;
+  const stop = () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+
   subscribeToTopics(SERVICE, GROUP, [EventTopics.trading.orderSent]).catch(err => {
     logger.error('eventbus_subscribe_failed', { error: err?.message });
     process.exit(1);
   });
 
   async function loop() {
+    if (stopped) return;
     try {
       const events = await pollEvents(SERVICE, GROUP, [EventTopics.trading.orderSent], { count: 10, blockMs: 1000 });
       for (const evt of events) {
@@ -37,10 +45,13 @@ export function startEventConsumer(pool: Pool) {
     } catch (err: any) {
       logger.warn('event_poll_failed', { error: err?.message });
     } finally {
-      setTimeout(loop, 500);
+      if (!stopped) {
+        timer = setTimeout(loop, 500);
+      }
     }
   }
 
   loop();
+  return stop;
 }
 

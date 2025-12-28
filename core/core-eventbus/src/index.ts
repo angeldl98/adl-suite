@@ -10,10 +10,14 @@ import { serviceName, servicePort } from './config';
 import { createLogger } from '../libs/logging';
 import { metricsEndpoint } from './metrics';
 import fs from 'fs-extra';
+import { Server } from 'http';
 
 const app = express();
 const logger = createLogger(serviceName);
 const LOG_DIR = '/opt/adl-suite/logs/service-logs';
+const mode = (process.env.MODE || 'http').toLowerCase();
+let server: Server | null = null;
+let shuttingDown = false;
 
 app.use(helmet());
 app.use(cors());
@@ -32,9 +36,28 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   res.status(500).json({ error: 'internal_error' });
 });
 
-(async () => {
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info('service_stop', { service: serviceName, signal });
+  server?.close(() => process.exit(0));
+}
+
+async function bootstrap() {
+  if (mode !== 'http') {
+    logger.error('service_error', { reason: 'invalid_mode', mode });
+    process.exit(1);
+  }
+  logger.info('service_start', { service: serviceName, mode, port: servicePort });
   await fs.ensureDir(LOG_DIR);
-  app.listen(servicePort, () => {
-    logger.info(`${serviceName} listening on port ${servicePort}`);
+  server = app.listen(servicePort, () => {
+    logger.info('service_ready', { service: serviceName, mode, port: servicePort });
   });
-})();
+}
+
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig as NodeJS.Signals, () => shutdown(sig)));
+
+bootstrap().catch(err => {
+  logger.error('service_error', { error: err?.message });
+  shutdown('error');
+});

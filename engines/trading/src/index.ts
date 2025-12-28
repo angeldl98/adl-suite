@@ -29,8 +29,13 @@ import { enqueueOutbox } from './services/outbox';
 import { computeAndStoreDailyPnl } from './services/pnl';
 import { startOutboxPublisher } from './workers/outboxPublisher';
 import { startEventConsumer } from './workers/eventConsumer';
+import { Server } from 'http';
 
 const app = express();
+const mode = (process.env.MODE || 'http').toLowerCase();
+let server: Server | null = null;
+let shuttingDown = false;
+const cleanup: Array<() => void> = [];
 
 const orderCreated = new client.Counter({
   name: 'trading_orders_created_total',
@@ -463,15 +468,44 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 });
 
 async function bootstrap() {
+  if (mode !== 'http') {
+    logger.error('service_error', { reason: 'invalid_mode', mode });
+    process.exit(1);
+  }
+  logger.info('service_start', { service: serviceName, mode, port: servicePort });
   await runMigrations(pool);
-  startOutboxPublisher(pool);
-  startEventConsumer();
-  app.listen(servicePort, () => {
-    logger.info(serviceName + ' listening on port ' + servicePort);
+  cleanup.push(startOutboxPublisher(pool));
+  const stopConsumer = await startEventConsumer();
+  cleanup.push(stopConsumer);
+  server = app.listen(servicePort, () => {
+    logger.info('service_ready', { service: serviceName, mode, port: servicePort });
   });
 }
 
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info('service_stop', { service: serviceName, signal });
+  cleanup.forEach(fn => {
+    try {
+      fn();
+    } catch {}
+  });
+  const finish = () =>
+    pool
+      .end()
+      .catch(err => logger.warn('pool_end_failed', { error: err?.message }))
+      .finally(() => process.exit(0));
+  if (server) {
+    server.close(finish);
+  } else {
+    finish();
+  }
+}
+
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig as NodeJS.Signals, () => shutdown(sig)));
+
 bootstrap().catch(err => {
-  logger.error('bootstrap_failed', { error: err?.message });
-  process.exit(1);
+  logger.error('service_error', { error: err?.message });
+  shutdown('error');
 });

@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install root deps
+        run: npm ci --ignore-scripts || npm install --ignore-scripts
+
+      - name: Install service deps
+        run: |
+          set -e
+          for dir in packages/trading-contracts engines/trading engines/broker-alpaca engines/reconciler engines/auto-trader core/core-eventbus; do
+            (cd "$dir" && npm install --ignore-scripts)
+          done
+
+      - name: Build shared contracts
+        run: npm run build --prefix packages/trading-contracts
+
+      - name: Build services (typecheck)
+        run: |
+          set -e
+          for dir in engines/trading engines/broker-alpaca engines/reconciler engines/auto-trader core/core-eventbus; do
+            npm run build --prefix "$dir"
+          done
+
+      - name: Compose config (prod)
+        run: docker compose -f docker-compose.prod.yml config
+
+      - name: Docker build (keep-list)
+        run: docker compose -f docker-compose.prod.yml build core-eventbus engine-trading broker-alpaca reconciler auto-trader
+

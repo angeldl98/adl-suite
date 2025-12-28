@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import bodyParser from 'body-parser';
 import morgan from 'morgan';
+import { Server } from 'http';
 import logger from './utils/logger';
 import { metricsEndpoint } from './lib/metrics';
 import { createAlpacaClient } from './lib/alpacaClient';
@@ -15,10 +16,13 @@ import { startOrderPoller } from './workers/orderPoller';
 
 const serviceName = 'broker-alpaca';
 const servicePort = Number(process.env.PORT) || 4316;
-
+const mode = (process.env.MODE || 'http').toLowerCase();
 let connected = false;
 let lastError: string | undefined;
 let baseUrl = '';
+let server: Server | null = null;
+let shuttingDown = false;
+const cleanup: Array<() => void> = [];
 
 async function connectivityCheck() {
   const client = createAlpacaClient();
@@ -38,6 +42,11 @@ async function connectivityCheck() {
 }
 
 async function bootstrap() {
+  if (mode !== 'http') {
+    logger.error('service_error', { reason: 'invalid_mode', mode });
+    process.exit(1);
+  }
+  logger.info('service_start', { service: serviceName, mode, port: servicePort });
   await runMigrations(pool);
   await connectivityCheck();
 
@@ -58,14 +67,37 @@ async function bootstrap() {
     res.status(500).json({ error: 'internal_error' });
   });
 
-  app.listen(servicePort, () => logger.info(`${serviceName} listening on port ${servicePort}`));
+  server = app.listen(servicePort, () => logger.info('service_ready', { service: serviceName, mode, port: servicePort }));
 
-  startEventConsumer(pool);
-  startOrderPoller(pool, 3000);
+  cleanup.push(startEventConsumer(pool));
+  cleanup.push(startOrderPoller(pool, 3000));
 }
 
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info('service_stop', { service: serviceName, signal });
+  cleanup.forEach(fn => {
+    try {
+      fn();
+    } catch {}
+  });
+  const finish = () =>
+    pool
+      .end()
+      .catch(err => logger.warn('pool_end_failed', { error: err?.message }))
+      .finally(() => process.exit(0));
+  if (server) {
+    server.close(finish);
+  } else {
+    finish();
+  }
+}
+
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig as NodeJS.Signals, () => shutdown(sig)));
+
 bootstrap().catch(err => {
-  logger.error('bootstrap_failed', { error: err?.message });
-  process.exit(1);
+  logger.error('service_error', { error: err?.message });
+  shutdown('error');
 });
 

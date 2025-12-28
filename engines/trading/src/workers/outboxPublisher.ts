@@ -6,7 +6,15 @@ const BATCH_SIZE = 20;
 const LOOP_MS = 1000;
 
 export function startOutboxPublisher(pool: Pool) {
+  let stopped = false;
+  let timer: NodeJS.Timeout | null = null;
+  const stop = () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+
   async function loop() {
+    if (stopped) return;
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -38,10 +46,13 @@ export function startOutboxPublisher(pool: Pool) {
       logger.error('outbox_loop_error', { error: err?.message });
     } finally {
       client.release();
-      setTimeout(loop, LOOP_MS);
+      if (!stopped) {
+        timer = setTimeout(loop, LOOP_MS);
+      }
     }
   }
 
   loop();
+  return stop;
 }
 
