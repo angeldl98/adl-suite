@@ -29,3 +29,8 @@
 - `AUTO_TRADING_ENABLED=false` por defecto para `auto-trader`.
 - Mantener `BROKER_MODE=paper` y `RECON_BROKER=alpaca` salvo cambio explícito.
 
+## Génesis / reconciliación
+- `SYSTEM_GENESIS` se bootstrappea una sola vez en `trading.system_meta` al arrancar servicios KEEP LIST.
+- Se captura un snapshot externo único (`trading.external_baseline_snapshots`, origin=`external_pre_adl`) con cash/positions de Alpaca para contextualizar estado previo.
+- Reconciler clasifica diferencias atribuibles al baseline como `reconcile.note.external_baseline` (info); cualquier delta nuevo post-génesis sigue siendo mismatch real.
+

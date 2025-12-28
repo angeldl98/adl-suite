@@ -30,12 +30,14 @@ import { computeAndStoreDailyPnl } from './services/pnl';
 import { startOutboxPublisher } from './workers/outboxPublisher';
 import { startEventConsumer } from './workers/eventConsumer';
 import { Server } from 'http';
+import { loadSystemGenesis, ensureBaselineSnapshot } from './services/genesis';
 
 const app = express();
 const mode = (process.env.MODE || 'http').toLowerCase();
 let server: Server | null = null;
 let shuttingDown = false;
 const cleanup: Array<() => void> = [];
+let genesisTs: string | null = null;
 
 function requireEnv(names: string[]) {
   const missing = names.filter(n => !process.env[n]);
@@ -45,7 +47,7 @@ function requireEnv(names: string[]) {
   }
 }
 
-requireEnv(['PORT', 'MODE', 'TRADING_DATABASE_URL', 'EVENTBUS_URL']);
+requireEnv(['PORT', 'MODE', 'TRADING_DATABASE_URL', 'EVENTBUS_URL', 'ALPACA_KEY_ID', 'ALPACA_SECRET_KEY', 'ALPACA_BASE_URL']);
 
 const orderCreated = new client.Counter({
   name: 'trading_orders_created_total',
@@ -189,11 +191,11 @@ app.post('/pnl/daily-rollup', async (req, res) => {
   try {
     await client.query('BEGIN');
     if (portfolioId) {
-      await computeAndStoreDailyPnl(client, portfolioId);
+      await computeAndStoreDailyPnl(client, portfolioId, genesisTs);
     } else {
       const ports = await client.query('SELECT id FROM trading.portfolios');
       for (const row of ports.rows) {
-        await computeAndStoreDailyPnl(client, row.id);
+        await computeAndStoreDailyPnl(client, row.id, genesisTs);
       }
     }
     await client.query('COMMIT');
@@ -484,6 +486,10 @@ async function bootstrap() {
   }
   logger.info('service_start', { service: serviceName, mode, port: servicePort });
   await runMigrations(pool);
+  const genesis = await loadSystemGenesis(pool);
+  genesisTs = genesis.ts;
+  const baseline = await ensureBaselineSnapshot(pool, genesis.ts);
+  logger.info('system_genesis_loaded', { ts: genesis.ts, baseline_ts: baseline.ts });
   cleanup.push(startOutboxPublisher(pool));
   const stopConsumer = await startEventConsumer();
   cleanup.push(stopConsumer);

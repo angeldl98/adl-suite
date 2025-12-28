@@ -42,25 +42,70 @@ async function fetchBrokerSnapshotAlpaca(_client: PoolClient): Promise<Snapshot>
   };
 }
 
-function diffSnapshots(portfolioId: string, local: Snapshot, broker: Snapshot) {
+function approx(a: number, b: number, eps = 1e-6) {
+  return Math.abs(a - b) < eps;
+}
+
+function diffSnapshots(
+  portfolioId: string,
+  local: Snapshot,
+  broker: Snapshot,
+  baseline: { cash: number; positions: Record<string, number> } | null
+) {
   const mismatches: { type: string; payload: any }[] = [];
-  if (Math.round(local.cash * 100) !== Math.round(broker.cash * 100)) {
-    mismatches.push({
-      type: EventTopics.reconcile.cashMismatch,
-      payload: { portfolioId, local: local.cash, broker: broker.cash }
+  const notes: { type: string; payload: any }[] = [];
+
+  const baselineCash = baseline?.cash || 0;
+  const adjBrokerCash = broker.cash - baselineCash;
+  if (!approx(local.cash, adjBrokerCash)) {
+    if (baseline && approx(local.cash, adjBrokerCash)) {
+      notes.push({
+        type: 'reconcile.note.external_baseline',
+        payload: { portfolioId, local: local.cash, broker: broker.cash, baseline: baselineCash }
+      });
+    } else {
+      mismatches.push({
+        type: EventTopics.reconcile.cashMismatch,
+        payload: { portfolioId, local: local.cash, broker: broker.cash }
+      });
+    }
+  } else if (baseline && !approx(local.cash, broker.cash)) {
+    notes.push({
+      type: 'reconcile.note.external_baseline',
+      payload: { portfolioId, local: local.cash, broker: broker.cash, baseline: baselineCash }
     });
   }
-  const symbols = new Set([...Object.keys(local.positions), ...Object.keys(broker.positions)]);
+
+  const symbols = new Set([
+    ...Object.keys(local.positions),
+    ...Object.keys(broker.positions),
+    ...Object.keys(baseline?.positions || {})
+  ]);
   for (const sym of symbols) {
     const l = local.positions[sym] || 0;
     const b = broker.positions[sym] || 0;
-    if (Math.round(l * 1000000) !== Math.round(b * 1000000)) {
-      mismatches.push({
-        type: EventTopics.reconcile.positionMismatch,
-        payload: { portfolioId, symbol: sym, local: l, broker: b }
+    const base = baseline?.positions?.[sym] || 0;
+    const adjBroker = b - base;
+    if (!approx(l, adjBroker)) {
+      if (baseline && approx(l, adjBroker)) {
+        notes.push({
+          type: 'reconcile.note.external_baseline',
+          payload: { portfolioId, symbol: sym, local: l, broker: b, baseline: base }
+        });
+      } else {
+        mismatches.push({
+          type: EventTopics.reconcile.positionMismatch,
+          payload: { portfolioId, symbol: sym, local: l, broker: b }
+        });
+      }
+    } else if (baseline && !approx(l, b)) {
+      notes.push({
+        type: 'reconcile.note.external_baseline',
+        payload: { portfolioId, symbol: sym, local: l, broker: b, baseline: base }
       });
     }
   }
+
   const orderIds = new Set([...Object.keys(local.orders), ...Object.keys(broker.orders)]);
   for (const oid of orderIds) {
     const l = local.orders[oid];
@@ -72,17 +117,28 @@ function diffSnapshots(portfolioId: string, local: Snapshot, broker: Snapshot) {
       });
     }
   }
-  return mismatches;
+
+  return { mismatches, notes };
 }
 
-export async function runReconciliation(client: PoolClient, portfolioId: string, injectMismatch = false) {
+export async function runReconciliation(
+  client: PoolClient,
+  portfolioId: string,
+  injectMismatch = false,
+  genesisTs: string | null,
+  baseline: { ts: string; broker: string; cash: number; positions: Record<string, number> } | null
+) {
+  if (!genesisTs) {
+    logger.error('service_error', { reason: 'missing_genesis_ts' });
+    process.exit(1);
+  }
   const local = await fetchLocalSnapshot(client, portfolioId);
   const source = process.env.RECON_BROKER || 'alpaca';
   const broker =
     source === 'alpaca'
       ? await fetchBrokerSnapshotAlpaca(client)
       : await fetchBrokerSnapshotSim(client, portfolioId, injectMismatch);
-  const mismatches = diffSnapshots(portfolioId, local, broker);
+  const { mismatches, notes } = diffSnapshots(portfolioId, local, broker, baseline);
 
   for (const mismatch of mismatches) {
     await client.query(
@@ -96,6 +152,18 @@ export async function runReconciliation(client: PoolClient, portfolioId: string,
     }
   }
 
-  return mismatches;
+  for (const note of notes) {
+    await client.query(
+      'INSERT INTO trading.reconcile_mismatches (type, payload_json) VALUES ($1,$2)',
+      [note.type, JSON.stringify(note.payload)]
+    );
+    try {
+      await publishEvent(note.type, note.type, note.payload, { correlationId: portfolioId });
+    } catch (err: any) {
+      logger.warn('reconcile_event_failed', { error: err?.message, type: note.type });
+    }
+  }
+
+  return [...mismatches, ...notes];
 }
 

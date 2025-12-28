@@ -2,17 +2,24 @@ import { PoolClient } from 'pg';
 import { getLastPrice } from './pricing';
 import { upsertDailyPnl } from './rollup';
 
-export async function computeAndStoreDailyPnl(client: PoolClient, portfolioId: string) {
+export async function computeAndStoreDailyPnl(client: PoolClient, portfolioId: string, genesisTs: string | null) {
+  const params = genesisTs ? [portfolioId, genesisTs] : [portfolioId];
   const realizedRes = await client.query(
-    "SELECT COALESCE(SUM(amount),0) AS realized FROM trading.cash_ledger WHERE portfolio_id=$1 AND reason='fill' AND created_at::date = CURRENT_DATE",
-    [portfolioId]
+    genesisTs
+      ? "SELECT COALESCE(SUM(amount),0) AS realized FROM trading.cash_ledger WHERE portfolio_id=$1 AND origin='adl' AND reason='fill' AND created_at >= $2 AND created_at::date = CURRENT_DATE"
+      : "SELECT COALESCE(SUM(amount),0) AS realized FROM trading.cash_ledger WHERE portfolio_id=$1 AND origin='adl' AND reason='fill' AND created_at::date = CURRENT_DATE",
+    params
   );
   const feesRes = await client.query(
-    "SELECT COALESCE(SUM(amount),0) AS fees FROM trading.cash_ledger WHERE portfolio_id=$1 AND reason='fee' AND created_at::date = CURRENT_DATE",
-    [portfolioId]
+    genesisTs
+      ? "SELECT COALESCE(SUM(amount),0) AS fees FROM trading.cash_ledger WHERE portfolio_id=$1 AND origin='adl' AND reason='fee' AND created_at >= $2 AND created_at::date = CURRENT_DATE"
+      : "SELECT COALESCE(SUM(amount),0) AS fees FROM trading.cash_ledger WHERE portfolio_id=$1 AND origin='adl' AND reason='fee' AND created_at::date = CURRENT_DATE",
+    params
   );
 
-  const positionsRes = await client.query('SELECT symbol, quantity, avg_price FROM trading.positions WHERE portfolio_id=$1', [portfolioId]);
+  const positionsRes = await client.query('SELECT symbol, quantity, avg_price FROM trading.positions WHERE portfolio_id=$1 AND origin=\'adl\'', [
+    portfolioId
+  ]);
   let unrealized = 0;
   for (const row of positionsRes.rows) {
     const price = await getLastPrice(client, row.symbol);

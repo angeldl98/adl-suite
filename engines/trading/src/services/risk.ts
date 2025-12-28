@@ -100,9 +100,15 @@ export async function evaluateRisk(client: PoolClient, ctx: RiskCheckContext): P
 }
 
 async function computeNav(client: PoolClient, portfolioId: string, symbolForOrder: string) {
-  const cashRes = await client.query('SELECT COALESCE(SUM(amount),0) as cash FROM trading.cash_ledger WHERE portfolio_id=$1', [portfolioId]);
+  const cashRes = await client.query(
+    'SELECT COALESCE(SUM(amount),0) as cash FROM trading.cash_ledger WHERE portfolio_id=$1 AND origin=\'adl\'',
+    [portfolioId]
+  );
   const cash = Number(cashRes.rows[0].cash || 0);
-  const positionsRes = await client.query('SELECT symbol, quantity, avg_price FROM trading.positions WHERE portfolio_id=$1', [portfolioId]);
+  const positionsRes = await client.query(
+    'SELECT symbol, quantity, avg_price FROM trading.positions WHERE portfolio_id=$1 AND origin=\'adl\'',
+    [portfolioId]
+  );
 
   let grossExposure = 0;
   let positionExposure = 0;

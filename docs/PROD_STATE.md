@@ -5,6 +5,7 @@
 - Remote git configurado: ninguno (repositorio local solamente)
 - Compose efectivo guardado en `docs/_scan/compose_effective.txt` (fuente `docker-compose.yml` mínimo KEEP LIST)
 - Compose legacy movido a `_graveyard/docker-compose.legacy.yml`
+- Génesis del sistema: `SYSTEM_GENESIS` se bootstrappea automáticamente al arrancar (registro en `trading.system_meta`) sin intervención manual.
 
 ## Servicios en ejecución (docker compose ps)
 
@@ -29,6 +30,8 @@ Puertos abiertos relevantes (ss -lntp): 5432, 4315, 4316, 4320, 4000 (gateway le
 - auto-trader (opcional, debe venir deshabilitado): `MODE=worker`, `PORT`, `EVENTBUS_URL`, `TRADING_DATABASE_URL`, `AUTO_TRADING_ENABLED`, `AUTO_TRADING_INTERVAL_SECONDS`, `AUTO_TRADING_SYMBOLS`, `AUTO_MIN_CONFIDENCE`, `AUTO_SYMBOL_COOLDOWN_MINUTES`, `AUTO_MAX_RISK_PCT_NAV`, `AUTO_MAX_GROSS_EXPOSURE_PCT_NAV`, `AUTO_BROKER_ERROR_LIMIT`, `AUTO_BROKER_ERROR_WINDOW_MINUTES`.
 - trading-daily-cron: sin variables adicionales, depende de endpoint `engine-trading`.
 - Todos los servicios cargan secretos desde `data/secrets/runtime.env` (no versionado).
+- Génesis: `SYSTEM_GENESIS_TS` se almacena en `trading.system_meta` (clave `SYSTEM_GENESIS`) con `source=bootstrap_once` y es obligatorio en arranque.
+- Baseline externo: `trading.external_baseline_snapshots` guarda snapshot Alpaca inicial (`origin=external_pre_adl`, cash/positions) ligado al `genesis_ts`.
 
 ## Endpoints de salud
 
@@ -52,4 +55,5 @@ Puertos abiertos relevantes (ss -lntp): 5432, 4315, 4316, 4320, 4000 (gateway le
 - No hay remoto configurado; pendiente alinear con GitHub más adelante.
 - Servicios legacy/quedarones se movieron a `_graveyard` o quedaron fuera de `docker-compose.yml` (ver `docs/KEEP_LIST.md`).
 - El hash listado corresponde a este snapshot; actualizar si se generan commits posteriores.
+- Génesis: el corte de responsabilidad se hace automáticamente en el primer arranque; todo previo queda marcado como `external_pre_adl` (referencia) y no computa en métricas/PnL.
 

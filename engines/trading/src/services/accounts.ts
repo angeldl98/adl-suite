@@ -28,10 +28,11 @@ export async function setRiskLimits(client: PoolClient, accountId: string, jsonL
 }
 
 export async function seedCash(client: PoolClient, portfolioId: string, amount: number, reason = 'seed') {
-  await client.query('INSERT INTO trading.cash_ledger (portfolio_id, amount, reason) VALUES ($1,$2,$3)', [
+  await client.query('INSERT INTO trading.cash_ledger (portfolio_id, amount, reason, origin) VALUES ($1,$2,$3,$4)', [
     portfolioId,
     amount,
-    reason
+    reason,
+    'adl'
   ]);
 }
 

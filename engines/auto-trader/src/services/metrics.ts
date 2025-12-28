@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import logger from '../utils/logger';
 
 type Perf = {
   expectancy: number;
@@ -34,11 +35,19 @@ function computePnL(rows: Array<{ value: number }>) {
 export async function computeDaily(pool: Pool, date: string) {
   const client = await pool.connect();
   try {
+    const genesisRes = await client.query(`SELECT value_json->>'ts' AS ts FROM trading.system_meta WHERE key='SYSTEM_GENESIS' LIMIT 1`);
+    const genesisTs = genesisRes.rows[0]?.ts;
+    if (!genesisTs) {
+      logger.error('service_error', { reason: 'invalid_env', missing: ['SYSTEM_GENESIS_TS'] });
+      throw new Error('missing genesis');
+    }
     const res = await client.query(
       `SELECT value FROM trading.fills f
          JOIN trading.orders o ON o.id = f.order_id
-       WHERE f.created_at::date = $1`,
-      [date]
+       WHERE f.created_at::date = $1
+         AND f.created_at >= $2
+         AND o.origin = 'adl'`,
+      [date, genesisTs]
     );
     const perf = computePnL(res.rows);
     await client.query(

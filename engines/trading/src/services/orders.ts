@@ -28,8 +28,8 @@ export async function getOrder(client: PoolClient, id: string) {
 
 export async function createOrder(client: PoolClient, payload: OrderInput) {
   const res = await client.query(
-    `INSERT INTO trading.orders (portfolio_id, account_id, symbol, side, type, quantity, limit_price, status, idempotency_key, signal_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    `INSERT INTO trading.orders (portfolio_id, account_id, symbol, side, type, quantity, limit_price, status, idempotency_key, signal_id, origin)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'adl')
      RETURNING *`,
     [
       payload.portfolioId,
@@ -128,8 +128,8 @@ export async function updatePositionAndCash(
 
   if (posRes.rowCount === 0) {
     await client.query(
-      'INSERT INTO trading.positions (portfolio_id, symbol, quantity, avg_price) VALUES ($1,$2,$3,$4)',
-      [portfolioId, symbol, signedQty, price]
+      'INSERT INTO trading.positions (portfolio_id, symbol, quantity, avg_price, origin) VALUES ($1,$2,$3,$4, $5)',
+      [portfolioId, symbol, signedQty, price, 'adl']
     );
   } else {
     const current = posRes.rows[0];
@@ -149,14 +149,14 @@ export async function updatePositionAndCash(
   }
 
   await client.query(
-    'INSERT INTO trading.cash_ledger (portfolio_id, amount, reason, ref_type, ref_id) VALUES ($1,$2,$3,$4,$5)',
-    [portfolioId, cashImpact, 'fill', 'order', orderId]
+    'INSERT INTO trading.cash_ledger (portfolio_id, amount, reason, ref_type, ref_id, origin) VALUES ($1,$2,$3,$4,$5,$6)',
+    [portfolioId, cashImpact, 'fill', 'order', orderId, 'adl']
   );
 
   if (feeImpact !== 0) {
     await client.query(
-      'INSERT INTO trading.cash_ledger (portfolio_id, amount, reason, ref_type, ref_id) VALUES ($1,$2,$3,$4,$5)',
-      [portfolioId, feeImpact, 'fee', 'order', orderId]
+      'INSERT INTO trading.cash_ledger (portfolio_id, amount, reason, ref_type, ref_id, origin) VALUES ($1,$2,$3,$4,$5,$6)',
+      [portfolioId, feeImpact, 'fee', 'order', orderId, 'adl']
     );
   }
 }
