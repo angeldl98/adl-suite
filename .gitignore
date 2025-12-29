@@ -14,6 +14,7 @@ data/
 logs/
 backups/
 docs/_scan/
+docs/_audit/
 sandbox/
 debug/
 *.sqlite
