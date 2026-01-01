@@ -1,0 +1,3 @@
+This directory is NOT the source of truth for production.
+Production stack is /opt/adl-suite/adl-infra/docker-compose.yml
+Legacy compose files are quarantined under /opt/adl-suite/_legacy_compose/
